@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String   @unique
+  password    String
+  role        UserRole
+
+  student     Student?
+  advisor     Advisor?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Student {
+  id               Int      @id @default(autoincrement())
+  userId           Int      @unique
+  studentNumber    String   @unique
+
+  currentSemester  Int?
+  status           StudentStatus
+
+  programId        Int
+
+  user             User     @relation(fields: [userId], references: [id])
+  program          Program  @relation(fields: [programId], references: [id])
+
+  subjects         StudentSubject[]
+  studyPlans       StudyPlan[]
+  advisors         AdvisorStudent[]
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Advisor {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @unique
+  department  String?
+
+  user        User     @relation(fields: [userId], references: [id])
+
+  students    AdvisorStudent[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Program {
+  id            Int      @id @default(autoincrement())
+  code          String   @unique
+  name          String
+  totalCredits  Int
+
+  students      Student[]
+  subjects      ProgramSubject[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Semester {
+  id          Int      @id @default(autoincrement())
+  name        String
+  year        Int
+
+  startDate   DateTime?
+  endDate     DateTime?
+
+  status      SemesterStatus
+
+  studentSubjects StudentSubject[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Subject {
+  id            Int      @id @default(autoincrement())
+  code          String   @unique
+  name          String
+  creditHours   Int
+  description   String?  @db.Text
+
+  isActive      Boolean  @default(true)
+
+  programs      ProgramSubject[]
+
+  prerequisites SubjectPrerequisite[] @relation("SubjectPrerequisites")
+  requiredFor   SubjectPrerequisite[] @relation("RequiredFor")
+
+  studentSubjects StudentSubject[]
+  studyPlanSubjects StudyPlanSubject[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ProgramSubject {
+  id                   Int @id @default(autoincrement())
+
+  programId            Int
+  subjectId            Int
+
+  recommendedSemester  Int
+  isElective           Boolean @default(false)
+
+  program              Program @relation(fields: [programId], references: [id])
+  subject              Subject @relation(fields: [subjectId], references: [id])
+
+  @@unique([programId, subjectId])
+}
+
+model SubjectPrerequisite {
+  id                      Int @id @default(autoincrement())
+
+  subjectId               Int
+  prerequisiteSubjectId   Int
+
+  subject                 Subject @relation("SubjectPrerequisites", fields: [subjectId], references: [id])
+
+  prerequisiteSubject     Subject @relation("RequiredFor", fields: [prerequisiteSubjectId], references: [id])
+
+  @@unique([subjectId, prerequisiteSubjectId])
+}
+
+model StudentSubject {
+  id          Int @id @default(autoincrement())
+
+  studentId   Int
+  subjectId   Int
+  semesterId  Int?
+
+  grade       String?
+
+  status      SubjectStatus
+
+  student     Student @relation(fields: [studentId], references: [id])
+  subject     Subject @relation(fields: [subjectId], references: [id])
+  semester    Semester? @relation(fields: [semesterId], references: [id])
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model StudyPlan {
+  id          Int @id @default(autoincrement())
+
+  studentId   Int
+
+  name        String
+  isActive    Boolean @default(true)
+
+  student     Student @relation(fields: [studentId], references: [id])
+
+  subjects    StudyPlanSubject[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model StudyPlanSubject {
+  id              Int @id @default(autoincrement())
+
+  studyPlanId     Int
+  subjectId       Int
+
+  semesterNumber  Int
+
+  studyPlan       StudyPlan @relation(fields: [studyPlanId], references: [id])
+  subject         Subject @relation(fields: [subjectId], references: [id])
+
+  @@unique([studyPlanId, subjectId])
+}
+
+model AdvisorStudent {
+  id          Int @id @default(autoincrement())
+
+  advisorId   Int
+  studentId   Int
+
+  advisor     Advisor @relation(fields: [advisorId], references: [id])
+  student     Student @relation(fields: [studentId], references: [id])
+
+  @@unique([advisorId, studentId])
+}
+
+enum UserRole {
+  ADMIN
+  ADVISOR
+  STUDENT
+}
+
+enum StudentStatus {
+  ACTIVE
+  GRADUATED
+  INACTIVE
+}
+
+enum SemesterStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+}
+
+enum SubjectStatus {
+  PLANNED
+  CURRENT
+  COMPLETED
+  FAILED
+  WITHDRAWN
+}
