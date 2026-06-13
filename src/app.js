@@ -21,14 +21,11 @@ app.use(cors());
 // Parse JSON request bodies
 app.use(express.json());
 
-// Basic health check route
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'success',
-    message: 'DSTS API Server is running',
-    timestamp: new Date().toISOString()
-  });
-});
+// Import Routes
+const healthRouter = require('./routes/health');
+
+// Route Middlewares
+app.use('/api/health', healthRouter);
 
 // 404 Route handler
 app.use((req, res, next) => {
