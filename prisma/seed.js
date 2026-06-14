@@ -130,7 +130,27 @@ async function main() {
   }
   console.log(`Seeded ${Object.keys(subjectMap).length} subjects.`);
 
-  // 5. Create Mock User & Student with hardcoded IDs
+  // 5. Seed Prerequisites Relationships
+  const addPrereq = async (subjectCode, prereqCode) => {
+    const sub = subjectMap[subjectCode];
+    const prereq = subjectMap[prereqCode];
+    if (sub && prereq) {
+      await prisma.subjectPrerequisite.create({
+        data: {
+          subjectId: sub.id,
+          prerequisiteSubjectId: prereq.id
+        }
+      });
+    }
+  };
+
+  await addPrereq('BIT3113', 'BIT2133'); // OOP requires Programming Concept
+  await addPrereq('BIT4113', 'BIT3113'); // Web App Dev requires OOP
+  await addPrereq('BIT2333', 'BIT2113'); // Info Sys Security requires Principles of IT
+  await addPrereq('BIT4213', 'BIT3123'); // Net Monitoring requires Principles of Networking
+  console.log('Seeded Prerequisite relationships.');
+
+  // 6. Create Mock User & Student with hardcoded IDs
   const hashedPassword = await bcrypt.hash('password123', 10);
   const user = await prisma.user.create({
     data: {
@@ -154,11 +174,7 @@ async function main() {
   });
   console.log('Created Mock Student:', student.studentNumber, 'with ID:', student.id);
 
-  // 6. Seed Student Subject History
-  // Student completed Year 1 (recommendedSemester 1, 2, 3: total 13 subjects, 34 credits)
-  // Student currently in Year 2 Sem 1 (recommendedSemester 4: total 5 subjects, 15 credits)
-  // Student planned other subjects (recommendedSemester 5, 6, 7, 8, 9)
-  
+  // 7. Seed Student Subject History (Completed Year 1: Sem 1-3, Enrolled Year 2 Sem 1: Sem 4)
   const grades = ['A', 'A-', 'B+', 'B', 'A'];
   let gradeIdx = 0;
 
@@ -187,8 +203,30 @@ async function main() {
       }
     });
   }
+  console.log('Seeded Student Subjects.');
 
-  console.log('Successfully seeded Student Subjects.');
+  // 8. Create Mock Active Study Plan for the student
+  const studyPlan = await prisma.studyPlan.create({
+    data: {
+      id: 1,
+      studentId: student.id,
+      name: 'My Academic Study Plan',
+      isActive: true
+    }
+  });
+
+  for (const code of Object.keys(subjectMap)) {
+    const subjectInfo = subjectMap[code];
+    await prisma.studyPlanSubject.create({
+      data: {
+        studyPlanId: studyPlan.id,
+        subjectId: subjectInfo.id,
+        semesterNumber: subjectInfo.recSem
+      }
+    });
+  }
+
+  console.log('Seeded Active Study Plan with default mapped semesters.');
   console.log('Seeding completed successfully!');
 }
 

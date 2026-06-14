@@ -24,10 +24,12 @@ app.use(express.json());
 // Import Routes
 const healthRouter = require('./routes/health');
 const studentRouter = require('./routes/student');
+const studyPlanRouter = require('./routes/studyPlan');
 
 // Route Middlewares
 app.use('/api/health', healthRouter);
 app.use('/api/students', studentRouter);
+app.use('/api/students', studyPlanRouter);
 
 // 404 Route handler
 app.use((req, res, next) => {
