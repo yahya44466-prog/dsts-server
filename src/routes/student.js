@@ -138,4 +138,60 @@ router.get('/:id/dashboard', async (req, res, next) => {
   }
 });
 
+// @route   PATCH /api/students/:studentId/subjects/:subjectId
+// @desc    Update or create a student's subject status and grade
+// @access  Public (Admin simulated)
+router.patch('/:studentId/subjects/:subjectId', async (req, res, next) => {
+  try {
+    const studentId = parseInt(req.params.studentId);
+    const subjectId = parseInt(req.params.subjectId);
+    const { status, grade } = req.body;
+
+    const validStatuses = ['PLANNED', 'CURRENT', 'COMPLETED', 'FAILED', 'WITHDRAWN'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({
+        status: 'fail',
+        message: 'Invalid status value'
+      });
+    }
+
+    // Find if a studentSubject record already exists
+    let studentSubject = await prisma.studentSubject.findFirst({
+      where: {
+        studentId,
+        subjectId
+      }
+    });
+
+    if (studentSubject) {
+      // Update existing record
+      studentSubject = await prisma.studentSubject.update({
+        where: { id: studentSubject.id },
+        data: {
+          status,
+          grade: status === 'COMPLETED' ? grade : null
+        }
+      });
+    } else {
+      // Create new record
+      studentSubject = await prisma.studentSubject.create({
+        data: {
+          studentId,
+          subjectId,
+          status,
+          grade: status === 'COMPLETED' ? grade : null
+        }
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      data: studentSubject
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
 module.exports = router;
