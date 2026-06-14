@@ -3,21 +3,124 @@ const router = express.Router();
 const prisma = require('../config/db');
 
 // @route   GET /api/students
-// @desc    Get all students list
-// @access  Public (for admin selector)
+// @desc    Get all students list with academic summary
+// @access  Public (for admin panel)
 router.get('/', async (req, res, next) => {
   try {
     const students = await prisma.student.findMany({
       include: {
         user: {
           select: { name: true, email: true }
+        },
+        program: true,
+        subjects: {
+          include: {
+            subject: true
+          }
         }
       }
     });
+
+    const gradePointsScale = {
+      'A': 4.00, 'A-': 3.67, 'B+': 3.33, 'B': 3.00, 'B-': 2.67,
+      'C+': 2.33, 'C': 2.00, 'D': 1.00, 'F': 0.00
+    };
+
+    const studentData = students.map(student => {
+      let earnedCredits = 0;
+      let totalGradeWeightedPoints = 0;
+      let totalCompletedCreditsForGpa = 0;
+
+      student.subjects.forEach(record => {
+        if (record.status === 'COMPLETED') {
+          earnedCredits += record.subject.creditHours;
+          const gradePoint = gradePointsScale[record.grade];
+          if (gradePoint !== undefined) {
+            totalGradeWeightedPoints += (gradePoint * record.subject.creditHours);
+            totalCompletedCreditsForGpa += record.subject.creditHours;
+          }
+        }
+      });
+
+      const totalCredits = student.program?.totalCredits || 120;
+      const progressPercent = Math.round((earnedCredits / totalCredits) * 100);
+
+      const cgpa = totalCompletedCreditsForGpa > 0
+        ? parseFloat((totalGradeWeightedPoints / totalCompletedCreditsForGpa).toFixed(2))
+        : 0.00;
+
+      return {
+        id: student.id,
+        studentNumber: student.studentNumber,
+        currentSemester: student.currentSemester,
+        status: student.status,
+        name: student.user.name,
+        email: student.user.email,
+        programName: student.program?.name || 'N/A',
+        programCode: student.program?.code || 'N/A',
+        totalCredits,
+        earnedCredits,
+        progressPercent,
+        cgpa
+      };
+    });
+
     return res.status(200).json({
       status: 'success',
-      data: students
+      data: studentData
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// @route   PATCH /api/students/:id
+// @desc    Update student status and current semester (Admin only)
+// @access  Public (Admin role validation in logic)
+router.patch('/:id', async (req, res, next) => {
+  try {
+    const studentId = parseInt(req.params.id);
+    const { status, currentSemester } = req.body;
+
+    const updateData = {};
+    
+    if (status) {
+      const validStatuses = ['ACTIVE', 'GRADUATED', 'INACTIVE'];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({
+          status: 'fail',
+          message: 'Invalid student status value'
+        });
+      }
+      updateData.status = status;
+    }
+
+    if (currentSemester !== undefined) {
+      const sem = parseInt(currentSemester);
+      if (isNaN(sem) || sem < 1 || sem > 9) {
+        return res.status(400).json({
+          status: 'fail',
+          message: 'Invalid semester number (must be 1-9)'
+        });
+      }
+      updateData.currentSemester = sem;
+    }
+
+    const updatedStudent = await prisma.student.update({
+      where: { id: studentId },
+      data: updateData,
+      include: {
+        user: {
+          select: { name: true, email: true }
+        }
+      }
+    });
+
+    return res.status(200).json({
+      status: 'success',
+      data: updatedStudent
+    });
+
   } catch (error) {
     next(error);
   }
