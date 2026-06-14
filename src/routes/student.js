@@ -76,37 +76,37 @@ router.get('/:id/dashboard', async (req, res, next) => {
     });
 
     // 5. Structure subjects by Year
-    // Sem 1 & 2 -> Year 1
-    // Sem 3 & 4 -> Year 2
-    // Sem 5 & 6 -> Year 3
+    // Sem 1-3 -> Year 1
+    // Sem 4-6 -> Year 2
+    // Sem 7-9 -> Year 3
     const years = {
       1: {
-        semesters: { 1: [], 2: [] }
+        semesters: { 1: [], 2: [], 3: [] }
       },
       2: {
-        semesters: { 1: [], 2: [] }
+        semesters: { 1: [], 2: [], 3: [] }
       },
       3: {
-        semesters: { 1: [], 2: [] }
+        semesters: { 1: [], 2: [], 3: [] }
       }
     };
 
     subjects.forEach((s) => {
       let year = 1;
-      let semInYear = 1; // 1 = odd sem, 2 = even sem
+      let semInYear = 1;
 
-      if (s.recommendedSemester === 1 || s.recommendedSemester === 2) {
+      if (s.recommendedSemester >= 1 && s.recommendedSemester <= 3) {
         year = 1;
         semInYear = s.recommendedSemester;
-      } else if (s.recommendedSemester === 3 || s.recommendedSemester === 4) {
+      } else if (s.recommendedSemester >= 4 && s.recommendedSemester <= 6) {
         year = 2;
-        semInYear = s.recommendedSemester - 2;
-      } else if (s.recommendedSemester === 5 || s.recommendedSemester === 6) {
+        semInYear = s.recommendedSemester - 3;
+      } else if (s.recommendedSemester >= 7 && s.recommendedSemester <= 9) {
         year = 3;
-        semInYear = s.recommendedSemester - 4;
+        semInYear = s.recommendedSemester - 6;
       }
 
-      if (years[year]) {
+      if (years[year] && years[year].semesters[semInYear]) {
         years[year].semesters[semInYear].push(s);
       }
     });
