@@ -1,0 +1,141 @@
+const express = require('express');
+const router = express.Router();
+const prisma = require('../config/db');
+
+// @route   GET /api/students/:id/dashboard
+// @desc    Get student dashboard progress metrics and curriculum subjects
+// @access  Public (for bootstrap/mock stage)
+router.get('/:id/dashboard', async (req, res, next) => {
+  try {
+    const studentId = parseInt(req.params.id);
+
+    // 1. Fetch Student with user profile and program
+    const student = await prisma.student.findUnique({
+      where: { id: studentId },
+      include: {
+        user: {
+          select: { name: true, email: true, role: true }
+        },
+        program: true
+      }
+    });
+
+    if (!student) {
+      return res.status(404).json({
+        status: 'fail',
+        message: 'Student not found'
+      });
+    }
+
+    // 2. Fetch all subjects linked to student's program
+    const programSubjects = await prisma.programSubject.findMany({
+      where: { programId: student.programId },
+      include: {
+        subject: true
+      },
+      orderBy: {
+        recommendedSemester: 'asc'
+      }
+    });
+
+    // 3. Fetch all of this student's records
+    const studentSubjects = await prisma.studentSubject.findMany({
+      where: { studentId: student.id }
+    });
+
+    // Create a map for quick lookup: subjectId -> student progress details
+    const progressMap = {};
+    studentSubjects.forEach((record) => {
+      progressMap[record.subjectId] = {
+        status: record.status,
+        grade: record.grade,
+        updatedAt: record.updatedAt
+      };
+    });
+
+    // 4. Assemble subjects list with status mapping
+    let earnedCredits = 0;
+    const subjects = programSubjects.map((ps) => {
+      const prog = progressMap[ps.subject.id] || { status: 'PLANNED', grade: null };
+      
+      // Calculate earned credits if completed
+      if (prog.status === 'COMPLETED') {
+        earnedCredits += ps.subject.creditHours;
+      }
+
+      return {
+        id: ps.subject.id,
+        code: ps.subject.code,
+        name: ps.subject.name,
+        creditHours: ps.subject.creditHours,
+        recommendedSemester: ps.recommendedSemester,
+        isElective: ps.isElective,
+        status: prog.status,
+        grade: prog.grade
+      };
+    });
+
+    // 5. Structure subjects by Year
+    // Sem 1 & 2 -> Year 1
+    // Sem 3 & 4 -> Year 2
+    // Sem 5 & 6 -> Year 3
+    const years = {
+      1: {
+        semesters: { 1: [], 2: [] }
+      },
+      2: {
+        semesters: { 1: [], 2: [] }
+      },
+      3: {
+        semesters: { 1: [], 2: [] }
+      }
+    };
+
+    subjects.forEach((s) => {
+      let year = 1;
+      let semInYear = 1; // 1 = odd sem, 2 = even sem
+
+      if (s.recommendedSemester === 1 || s.recommendedSemester === 2) {
+        year = 1;
+        semInYear = s.recommendedSemester;
+      } else if (s.recommendedSemester === 3 || s.recommendedSemester === 4) {
+        year = 2;
+        semInYear = s.recommendedSemester - 2;
+      } else if (s.recommendedSemester === 5 || s.recommendedSemester === 6) {
+        year = 3;
+        semInYear = s.recommendedSemester - 4;
+      }
+
+      if (years[year]) {
+        years[year].semesters[semInYear].push(s);
+      }
+    });
+
+    return res.status(200).json({
+      status: 'success',
+      data: {
+        student: {
+          id: student.id,
+          studentNumber: student.studentNumber,
+          currentSemester: student.currentSemester,
+          status: student.status,
+          name: student.user.name,
+          email: student.user.email
+        },
+        program: {
+          id: student.program.id,
+          code: student.program.code,
+          name: student.program.name,
+          totalCredits: student.program.totalCredits,
+          earnedCredits
+        },
+        curriculum: years
+      }
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+module.exports = router;
