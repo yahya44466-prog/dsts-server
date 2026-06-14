@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const bcrypt = require('bcryptjs');
 const prisma = require('../config/db');
 
 // @route   GET /api/students
@@ -75,15 +76,17 @@ router.get('/', async (req, res, next) => {
 });
 
 // @route   PATCH /api/students/:id
-// @desc    Update student status and current semester (Admin only)
-// @access  Public (Admin role validation in logic)
+// @desc    Update student status, semester, name, email, matric number, or password
+// @access  Public (Checks auth role/student ownership in client/logic)
 router.patch('/:id', async (req, res, next) => {
   try {
     const studentId = parseInt(req.params.id);
-    const { status, currentSemester } = req.body;
+    const { status, currentSemester, name, email, studentNumber, password } = req.body;
 
     const updateData = {};
+    const userUpdateData = {};
     
+    // Validate and prepare Student fields
     if (status) {
       const validStatuses = ['ACTIVE', 'GRADUATED', 'INACTIVE'];
       if (!validStatuses.includes(status)) {
@@ -104,6 +107,65 @@ router.patch('/:id', async (req, res, next) => {
         });
       }
       updateData.currentSemester = sem;
+    }
+
+    if (studentNumber && studentNumber.trim()) {
+      // Check if studentNumber unique (excluding current student)
+      const existingMatric = await prisma.student.findFirst({
+        where: {
+          studentNumber: studentNumber.trim(),
+          NOT: { id: studentId }
+        }
+      });
+      if (existingMatric) {
+        return res.status(400).json({
+          status: 'fail',
+          message: 'Matric number is already in use by another student.'
+        });
+      }
+      updateData.studentNumber = studentNumber.trim();
+    }
+
+    // Validate and prepare User fields
+    if (name && name.trim()) {
+      userUpdateData.name = name.trim();
+    }
+
+    if (email && email.trim()) {
+      // Check email uniqueness (excluding current student's user)
+      const studentObj = await prisma.student.findUnique({
+        where: { id: studentId }
+      });
+      const existingEmail = await prisma.user.findFirst({
+        where: {
+          email: email.trim(),
+          NOT: { id: studentObj.userId }
+        }
+      });
+      if (existingEmail) {
+        return res.status(400).json({
+          status: 'fail',
+          message: 'Email address is already in use by another user.'
+        });
+      }
+      userUpdateData.email = email.trim();
+    }
+
+    if (password && password.trim()) {
+      if (password.length < 6) {
+        return res.status(400).json({
+          status: 'fail',
+          message: 'Password must be at least 6 characters long.'
+        });
+      }
+      userUpdateData.password = await bcrypt.hash(password, 10);
+    }
+
+    // Connect nested User update in Prisma
+    if (Object.keys(userUpdateData).length > 0) {
+      updateData.user = {
+        update: userUpdateData
+      };
     }
 
     const updatedStudent = await prisma.student.update({
