@@ -54,13 +54,33 @@ router.get('/:id/dashboard', async (req, res, next) => {
     });
 
     // 4. Assemble subjects list with status mapping
+    const gradePointsScale = {
+      'A': 4.00,
+      'A-': 3.67,
+      'B+': 3.33,
+      'B': 3.00,
+      'B-': 2.67,
+      'C+': 2.33,
+      'C': 2.00,
+      'D': 1.00,
+      'F': 0.00
+    };
+
     let earnedCredits = 0;
+    let totalGradeWeightedPoints = 0;
+    let totalCompletedCreditsForGpa = 0;
+
     const subjects = programSubjects.map((ps) => {
       const prog = progressMap[ps.subject.id] || { status: 'PLANNED', grade: null };
       
       // Calculate earned credits if completed
       if (prog.status === 'COMPLETED') {
         earnedCredits += ps.subject.creditHours;
+        const gradePoint = gradePointsScale[prog.grade];
+        if (gradePoint !== undefined) {
+          totalGradeWeightedPoints += (gradePoint * ps.subject.creditHours);
+          totalCompletedCreditsForGpa += ps.subject.creditHours;
+        }
       }
 
       return {
@@ -74,6 +94,10 @@ router.get('/:id/dashboard', async (req, res, next) => {
         grade: prog.grade
       };
     });
+
+    const cgpa = totalCompletedCreditsForGpa > 0 
+      ? parseFloat((totalGradeWeightedPoints / totalCompletedCreditsForGpa).toFixed(2))
+      : 0.00;
 
     // 5. Structure subjects by Year
     // Sem 1-3 -> Year 1
@@ -127,7 +151,8 @@ router.get('/:id/dashboard', async (req, res, next) => {
           code: student.program.code,
           name: student.program.name,
           totalCredits: student.program.totalCredits,
-          earnedCredits
+          earnedCredits,
+          cgpa
         },
         curriculum: years
       }
