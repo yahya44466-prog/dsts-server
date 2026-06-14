@@ -27,7 +27,7 @@ async function main() {
     data: {
       code: 'BIT',
       name: 'Bachelor of Information Technology',
-      totalCredits: 108
+      totalCredits: 120
     }
   });
   console.log('Created Program:', program.code);
@@ -41,51 +41,58 @@ async function main() {
     }
   });
 
-  // 4. Define Curriculum Subjects (35 subjects)
+  // 4. Define Curriculum Subjects (39 subjects)
   const subjectsData = [
     // Year 1, Sem 1 (recommendedSemester: 1)
-    { code: 'BIT111', name: 'Principles of Information Technology', creditHours: 3, recSem: 1 },
-    { code: 'BIT112', name: 'Human Computer Interaction', creditHours: 3, recSem: 1 },
-    { code: 'BIT113', name: 'Discrete Mathematics', creditHours: 3, recSem: 1 },
-    { code: 'BIT114', name: 'Programme Concepts and Design', creditHours: 3, recSem: 1 },
-    { code: 'BIT115', name: 'Principles of Marketing', creditHours: 3, recSem: 1 },
+    { code: 'BIT2113', name: 'Principles of Information Technology', creditHours: 3, recSem: 1 },
+    { code: 'BIT2133', name: 'Programming Concept & Design', creditHours: 3, recSem: 1 },
+    { code: 'BIT2123', name: 'Discrete Mathematics', creditHours: 3, recSem: 1 },
+    { code: 'BIT2313', name: 'Human Computer Interaction', creditHours: 3, recSem: 1 },
+    { code: 'MPU31102', name: 'Philosophy and Current Issues', creditHours: 2, recSem: 1 },
+    { code: 'LGSE3052', name: 'English for Occupational Purposes', creditHours: 2, recSem: 1 },
+    
     // Year 1, Sem 2 (recommendedSemester: 2)
-    { code: 'BIT121', name: 'Information Systems Security', creditHours: 3, recSem: 2 },
-    { code: 'BIT122', name: 'Database Systems', creditHours: 3, recSem: 2 },
-    { code: 'BIT123', name: 'Talent Management', creditHours: 3, recSem: 2 },
-    { code: 'BIT124', name: 'Operating System', creditHours: 3, recSem: 2 },
-    { code: 'BIT125', name: 'Computer Architecture', creditHours: 3, recSem: 2 },
+    { code: 'BIT2213', name: 'Operating System', creditHours: 3, recSem: 2 },
+    { code: 'BIT2143', name: 'Computer Architecture', creditHours: 3, recSem: 2 },
+    { code: 'BIT2153', name: 'Database Systems', creditHours: 3, recSem: 2 },
+    { code: 'FOBT3043', name: 'Principles of Marketing', creditHours: 3, recSem: 2 },
+    { code: 'FOBT3063', name: 'Talent Management', creditHours: 3, recSem: 2 },
+    { code: 'BIT2333', name: 'Information System Security', creditHours: 3, recSem: 2 },
 
     // Year 2, Sem 1 (recommendedSemester: 3)
-    { code: 'BIT211', name: 'Platform Technologies', creditHours: 3, recSem: 3 },
-    { code: 'BIT212', name: 'Data Communication', creditHours: 3, recSem: 3 },
-    { code: 'BIT213', name: 'Object-oriented Programming', creditHours: 3, recSem: 3 },
-    { code: 'BIT214', name: 'Principles of Networking', creditHours: 3, recSem: 3 },
-    { code: 'BIT215', name: 'Web Page Design', creditHours: 3, recSem: 3 },
-    { code: 'BIT216', name: 'Research Methods', creditHours: 3, recSem: 3 },
+    { code: 'BIT3113', name: 'Object Oriented Programming', creditHours: 3, recSem: 3 },
+    { code: 'BIT3123', name: 'Principles of Networking', creditHours: 3, recSem: 3 },
+    { code: 'BIT3133', name: 'Web Page Design', creditHours: 3, recSem: 3 },
+    { code: 'BIT3354', name: 'Platform Technologies', creditHours: 4, recSem: 3 },
+    { code: 'LGSE3042', name: 'Public Speaking and Presentation', creditHours: 2, recSem: 3 },
+    { code: 'MPU3312', name: 'Culture and Diversity', creditHours: 2, recSem: 3 },
+    { code: 'MPU3142', name: 'Bahasa Melayu Komunikasi 2', creditHours: 2, recSem: 3 },
+    
     // Year 2, Sem 2 (recommendedSemester: 4)
-    { code: 'BIT221', name: 'Knowledge Management & Engineering', creditHours: 3, recSem: 4 },
-    { code: 'BIT222', name: 'Concurrent & Real Time System', creditHours: 3, recSem: 4 },
-    { code: 'BIT223', name: 'IT Social and Professional Law', creditHours: 3, recSem: 4 },
-    { code: 'BIT224', name: 'System Administration & Maintenance', creditHours: 3, recSem: 4 },
-    { code: 'BIT225', name: 'IT Service Management', creditHours: 3, recSem: 4 },
-    { code: 'BIT226', name: 'Professional & Technoprenuership Development', creditHours: 3, recSem: 4 },
-    { code: 'BIT227', name: 'Data Mining & Knowledge Discovery', creditHours: 3, recSem: 4 },
+    { code: 'BIT3143', name: 'System Administration & Maintenance', creditHours: 3, recSem: 4 },
+    { code: 'BIT3153', name: 'Data Communication', creditHours: 3, recSem: 4 },
+    { code: 'BIT3213', name: 'Professional & Technopreneurship Development', creditHours: 3, recSem: 4 },
+    { code: 'BIT3223', name: 'Knowledge Management & Engineering', creditHours: 3, recSem: 4 },
+    { code: 'BIT3343', name: 'Data Mining & Knowledge Discovery', creditHours: 3, recSem: 4 },
+    { code: 'BIT3323', name: 'IT Social and Professional Law', creditHours: 3, recSem: 4 },
+    { code: 'MPU3432', name: 'Environmental Volunteerism', creditHours: 2, recSem: 4 },
 
     // Year 3, Sem 1 (recommendedSemester: 5)
-    { code: 'BIT311', name: 'Web Application Development', creditHours: 3, recSem: 5 },
-    { code: 'BIT312', name: 'Application and VB for E-Business', creditHours: 3, recSem: 5 },
-    { code: 'BIT313', name: 'System Development Tools & Techniques', creditHours: 3, recSem: 5 },
-    { code: 'BIT314', name: 'Networking Monitoring & Security', creditHours: 3, recSem: 5 },
-    { code: 'BIT315', name: 'Integrative Programming & Technologies', creditHours: 3, recSem: 5 },
-    { code: 'BIT316', name: 'Cyber Law', creditHours: 3, recSem: 5 },
+    { code: 'BIT3313', name: 'Concurrent & Real Time System', creditHours: 3, recSem: 5 },
+    { code: 'BIT3343a', name: 'IT Service Management', creditHours: 3, recSem: 5 },
+    { code: 'BIT4113', name: 'Web Application Development', creditHours: 3, recSem: 5 },
+    { code: 'BIT4123', name: 'System Development Tools & Techniques', creditHours: 3, recSem: 5 },
+    { code: 'BIT4193', name: 'Business Intelligence System', creditHours: 3, recSem: 5 },
+    { code: 'BIT4163', name: 'Cyber Law', creditHours: 3, recSem: 5 },
+    
     // Year 3, Sem 2 (recommendedSemester: 6)
-    { code: 'BIT321', name: 'IT Collaborative Project', creditHours: 3, recSem: 6 },
-    { code: 'BIT322', name: 'Management & Finance', creditHours: 3, recSem: 6 },
-    { code: 'BIT323', name: 'Business Intelligence Systems', creditHours: 3, recSem: 6 },
-    { code: 'BIT324', name: 'Business Process Integration', creditHours: 3, recSem: 6 },
-    { code: 'BIT325', name: 'Internship', creditHours: 6, recSem: 6 },
-    { code: 'BIT326', name: 'Technology & Business Interactions', creditHours: 3, recSem: 6 }
+    { code: 'LGSE3063', name: 'Academic Writing', creditHours: 3, recSem: 6 },
+    { code: 'BIT3333', name: 'Research Methods', creditHours: 3, recSem: 6 },
+    { code: 'BIT4133', name: 'Integrative Programming & Technologies', creditHours: 3, recSem: 6 },
+    { code: 'BIT4153', name: 'Business Process Integration', creditHours: 3, recSem: 6 },
+    { code: 'BIT4213', name: 'Networking Monitoring & Security', creditHours: 3, recSem: 6 },
+    { code: 'BIT4223', name: 'Information Technology Collaborative Project', creditHours: 6, recSem: 6 },
+    { code: 'BIT4313', name: 'Industrial Training', creditHours: 8, recSem: 6 }
   ];
 
   // Insert subjects and link to Program
