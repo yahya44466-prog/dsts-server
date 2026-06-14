@@ -150,7 +150,7 @@ async function main() {
   await addPrereq('BIT4213', 'BIT3123'); // Net Monitoring requires Principles of Networking
   console.log('Seeded Prerequisite relationships.');
 
-  // 6. Create Mock User & Student with hardcoded IDs
+  // 6. Create Mock Users (Student & Admin) with hardcoded IDs
   const hashedPassword = await bcrypt.hash('password123', 10);
   const user = await prisma.user.create({
     data: {
@@ -159,6 +159,16 @@ async function main() {
       email: 'yahya@example.com',
       password: hashedPassword,
       role: 'STUDENT'
+    }
+  });
+
+  const adminUser = await prisma.user.create({
+    data: {
+      id: 2,
+      name: 'System Administrator',
+      email: 'admin@example.com',
+      password: hashedPassword,
+      role: 'ADMIN'
     }
   });
 
@@ -173,6 +183,7 @@ async function main() {
     }
   });
   console.log('Created Mock Student:', student.studentNumber, 'with ID:', student.id);
+  console.log('Created Mock Admin:', adminUser.email, 'with ID:', adminUser.id);
 
   // 7. Seed Student Subject History (Completed Year 1: Sem 1-3, Enrolled Year 2 Sem 1: Sem 4)
   const grades = ['A', 'A-', 'B+', 'B', 'A'];

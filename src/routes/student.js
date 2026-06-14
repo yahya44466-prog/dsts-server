@@ -2,6 +2,27 @@ const express = require('express');
 const router = express.Router();
 const prisma = require('../config/db');
 
+// @route   GET /api/students
+// @desc    Get all students list
+// @access  Public (for admin selector)
+router.get('/', async (req, res, next) => {
+  try {
+    const students = await prisma.student.findMany({
+      include: {
+        user: {
+          select: { name: true, email: true }
+        }
+      }
+    });
+    return res.status(200).json({
+      status: 'success',
+      data: students
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // @route   GET /api/students/:id/dashboard
 // @desc    Get student dashboard progress metrics and curriculum subjects
 // @access  Public (for bootstrap/mock stage)

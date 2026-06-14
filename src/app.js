@@ -25,9 +25,11 @@ app.use(express.json());
 const healthRouter = require('./routes/health');
 const studentRouter = require('./routes/student');
 const studyPlanRouter = require('./routes/studyPlan');
+const authRouter = require('./routes/auth');
 
 // Route Middlewares
 app.use('/api/health', healthRouter);
+app.use('/api/auth', authRouter);
 app.use('/api/students', studentRouter);
 app.use('/api/students', studyPlanRouter);
 
