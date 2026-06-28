@@ -56,7 +56,9 @@ const getDatabaseBackupData = async () => {
     studyPlan: await prisma.studyPlan.findMany(),
     studyPlanSubject: await prisma.studyPlanSubject.findMany(),
     advisorStudent: await prisma.advisorStudent.findMany(),
-    notification: await prisma.notification.findMany()
+    notification: await prisma.notification.findMany(),
+    transcript: await prisma.transcript.findMany(),
+    transcriptHistory: await prisma.transcriptHistory.findMany()
   };
 };
 
@@ -153,6 +155,9 @@ router.post('/:filename/restore', authMiddleware, requireRole(['ADMIN']), async 
       await tx.studentSubject.deleteMany({});
       await tx.subjectPrerequisite.deleteMany({});
       await tx.programSubject.deleteMany({});
+      // Transcript tables must be cleared before student (FK constraint)
+      await tx.transcriptHistory.deleteMany({});
+      await tx.transcript.deleteMany({});
       await tx.student.deleteMany({});
       await tx.advisor.deleteMany({});
       await tx.user.deleteMany({});
@@ -239,6 +244,20 @@ router.post('/:filename/restore', authMiddleware, requireRole(['ADMIN']), async 
           row.createdAt = new Date(row.createdAt);
           row.updatedAt = new Date(row.updatedAt);
           await tx.notification.create({ data: row });
+        }
+      }
+      // Transcripts (must come after student)
+      if (data.transcript) {
+        for (const row of data.transcript) {
+          row.uploadDate = row.uploadDate ? new Date(row.uploadDate) : new Date();
+          await tx.transcript.create({ data: row });
+        }
+      }
+      // TranscriptHistory (must come after transcript)
+      if (data.transcriptHistory) {
+        for (const row of data.transcriptHistory) {
+          row.createdAt = row.createdAt ? new Date(row.createdAt) : new Date();
+          await tx.transcriptHistory.create({ data: row });
         }
       }
     });

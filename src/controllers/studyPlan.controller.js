@@ -470,6 +470,12 @@ async function deleteSubject(req, res, next) {
 async function generatePlan(req, res, next) {
   try {
     const studentId = parseInt(req.params.studentId);
+
+    // BOLA: Students may only generate their own study plan
+    if (req.user.role === 'STUDENT' && req.user.studentId !== studentId) {
+      return res.status(403).json({ status: 'fail', message: 'Access denied.' });
+    }
+
     const plan = await roadmapService.generateStudyPlan(studentId);
     return res.status(200).json({
       status: 'success',

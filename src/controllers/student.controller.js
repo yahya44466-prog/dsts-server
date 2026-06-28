@@ -400,6 +400,12 @@ async function getStudentRecommendations(req, res, next) {
 // Upload transcript (with OCR pipeline and progress tracking)
 async function uploadTranscript(req, res, next) {
   const studentId = parseInt(req.params.studentId);
+
+  // BOLA: Students may only upload to their own record
+  if (req.user.role === 'STUDENT' && req.user.studentId !== studentId) {
+    return res.status(403).json({ status: 'fail', message: 'Access denied.' });
+  }
+
   const uploadedBy = req.user.role === 'STUDENT' ? 'STUDENT' : 'ADMIN';
 
   try {
@@ -422,6 +428,10 @@ async function uploadTranscript(req, res, next) {
 }
 
 // Asynchronous background processing worker
+// NOTE: This worker intentionally does NOT write to StudentSubject.
+// It only extracts text, parses it into a JSON structure, and stores
+// the result in Transcript.extractedData for admin/advisor review.
+// DB sync (StudentSubject) only happens when an admin/advisor clicks Approve.
 async function processTranscriptInBackground(studentId, uploadId, pdfBuffer, filePath, uploadedBy) {
   try {
     progressService.setProgress(studentId, 'EXTRACTING', 30);
@@ -436,7 +446,10 @@ async function processTranscriptInBackground(studentId, uploadId, pdfBuffer, fil
     }
 
     progressService.setProgress(studentId, 'MATCHING', 80);
-    const extractedData = await transcriptParserService.parseAndSyncTranscript(studentId, text);
+    // Parse-only: does NOT modify StudentSubject. Returns structured JSON.
+    const extractedData = await transcriptParserService.extractOnly(studentId, text);
+
+    progressService.setProgress(studentId, 'CALCULATING', 90);
 
     await prisma.transcript.update({
       where: { id: uploadId },
@@ -445,9 +458,6 @@ async function processTranscriptInBackground(studentId, uploadId, pdfBuffer, fil
         extractedData: JSON.stringify(extractedData)
       }
     });
-
-    progressService.setProgress(studentId, 'CALCULATING', 90);
-    await roadmapService.generateStudyPlan(studentId);
 
     progressService.setProgress(studentId, 'COMPLETED', 100, 'SUCCESS');
     log('TRANSCRIPT_UPLOADED', `Transcript ID ${uploadId} processed successfully for student ${studentId}`, studentId);
@@ -469,6 +479,12 @@ async function processTranscriptInBackground(studentId, uploadId, pdfBuffer, fil
 async function getUploadProgress(req, res, next) {
   try {
     const studentId = parseInt(req.params.studentId);
+
+    // BOLA: Students may only poll their own upload progress
+    if (req.user.role === 'STUDENT' && req.user.studentId !== studentId) {
+      return res.status(403).json({ status: 'fail', message: 'Access denied.' });
+    }
+
     const progress = progressService.getProgress(studentId);
     return res.status(200).json({ status: 'success', data: progress });
   } catch (error) {
@@ -480,6 +496,12 @@ async function getUploadProgress(req, res, next) {
 async function getTranscriptUploads(req, res, next) {
   try {
     const studentId = parseInt(req.params.studentId);
+
+    // BOLA: Students may only view their own transcript history
+    if (req.user.role === 'STUDENT' && req.user.studentId !== studentId) {
+      return res.status(403).json({ status: 'fail', message: 'Access denied.' });
+    }
+
     const uploads = await prisma.transcript.findMany({
       where: { studentId },
       orderBy: { uploadDate: 'desc' }
@@ -638,6 +660,11 @@ async function downloadTranscript(req, res, next) {
     const studentId = parseInt(req.params.studentId);
     const uploadId = parseInt(req.params.uploadId);
 
+    // BOLA: Students may only download their own transcripts
+    if (req.user.role === 'STUDENT' && req.user.studentId !== studentId) {
+      return res.status(403).json({ status: 'fail', message: 'Access denied.' });
+    }
+
     const uploadRecord = await prisma.transcript.findUnique({ where: { id: uploadId } });
     if (!uploadRecord || uploadRecord.studentId !== studentId) {
       return res.status(404).json({ status: 'fail', message: 'Upload record not found.' });
@@ -662,6 +689,11 @@ async function deleteTranscript(req, res, next) {
     const studentId = parseInt(req.params.studentId);
     const uploadId = parseInt(req.params.uploadId);
 
+    // BOLA: Students may only delete their own transcripts
+    if (req.user.role === 'STUDENT' && req.user.studentId !== studentId) {
+      return res.status(403).json({ status: 'fail', message: 'Access denied.' });
+    }
+
     const uploadRecord = await prisma.transcript.findUnique({ where: { id: uploadId } });
     if (!uploadRecord || uploadRecord.studentId !== studentId) {
       return res.status(404).json({ status: 'fail', message: 'Upload record not found.' });
@@ -685,6 +717,12 @@ async function deleteTranscript(req, res, next) {
 async function exportTranscriptPdf(req, res, next) {
   try {
     const studentId = parseInt(req.params.studentId);
+
+    // BOLA: Students may only export their own transcript
+    if (req.user.role === 'STUDENT' && req.user.studentId !== studentId) {
+      return res.status(403).json({ status: 'fail', message: 'Access denied.' });
+    }
+
     await pdfExportService.generateOfficialTranscriptPdf(studentId, res);
   } catch (error) {
     next(error);
