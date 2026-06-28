@@ -26,12 +26,26 @@ const healthRouter = require('./routes/health');
 const studentRouter = require('./routes/student');
 const studyPlanRouter = require('./routes/studyPlan');
 const authRouter = require('./routes/auth');
+const advisorRouter = require('./routes/advisor');
+const subjectRouter = require('./routes/subject');
+const programRouter = require('./routes/program');
+const userRouter = require('./routes/user');
+const notificationRouter = require('./routes/notification');
+const backupRouter = require('./routes/backup');
+const semesterRouter = require('./routes/semester');
 
 // Route Middlewares
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/students', studentRouter);
 app.use('/api/students', studyPlanRouter);
+app.use('/api/advisors', advisorRouter);
+app.use('/api/subjects', subjectRouter);
+app.use('/api/programs', programRouter);
+app.use('/api/users', userRouter);
+app.use('/api/notifications', notificationRouter);
+app.use('/api/admin/backups', backupRouter);
+app.use('/api/semesters', semesterRouter);
 
 // 404 Route handler
 app.use((req, res, next) => {

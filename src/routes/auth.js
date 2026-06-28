@@ -4,6 +4,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/db');
 const authMiddleware = require('../middleware/auth');
+const crypto = require('crypto');
+const { log } = require('../utils/logger');
 
 // Helper to generate a token
 const signToken = (id) => {
@@ -102,6 +104,17 @@ router.post('/register', async (req, res, next) => {
           programId: 1 // default Bachelor of Information Technology
         }
       });
+
+      // Automatically assign the student to the first advisor in the database (if one exists)
+      const firstAdvisor = await tx.advisor.findFirst();
+      if (firstAdvisor) {
+        await tx.advisorStudent.create({
+          data: {
+            advisorId: firstAdvisor.id,
+            studentId: student.id
+          }
+        });
+      }
 
       // Fetch all subjects linked to Program ID 1
       const programSubjects = await tx.programSubject.findMany({
@@ -237,6 +250,95 @@ router.get('/me', authMiddleware, (req, res) => {
       user: req.user
     }
   });
+});
+
+// @route   POST /api/auth/forgot-password
+// @desc    Generate password reset token
+// @access  Public
+router.post('/forgot-password', async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ status: 'fail', message: 'Please provide email.' });
+    }
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      return res.status(200).json({
+        status: 'success',
+        message: 'If a user with this email exists, a password reset link has been generated.'
+      });
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 3600000); // 1 hour
+
+    await prisma.passwordResetToken.create({
+      data: {
+        email,
+        token,
+        expiresAt
+      }
+    });
+
+    const resetLink = `http://localhost:5173/reset-password?token=${token}`;
+    log('PASSWORD_RESET_REQUESTED', `Password reset token generated for ${email}`, user.id);
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Password reset link generated successfully.',
+      data: {
+        resetLink
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @route   POST /api/auth/reset-password
+// @desc    Reset user password using token
+// @access  Public
+router.post('/reset-password', async (req, res, next) => {
+  try {
+    const { token, password } = req.body;
+    if (!token || !password) {
+      return res.status(400).json({ status: 'fail', message: 'Please provide token and password.' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ status: 'fail', message: 'Password must be at least 6 characters long.' });
+    }
+
+    const resetToken = await prisma.passwordResetToken.findUnique({
+      where: { token }
+    });
+
+    if (!resetToken || resetToken.used || resetToken.expiresAt < new Date()) {
+      return res.status(400).json({ status: 'fail', message: 'Token is invalid or has expired.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { email: resetToken.email },
+        data: { password: hashedPassword }
+      }),
+      prisma.passwordResetToken.update({
+        where: { id: resetToken.id },
+        data: { used: true }
+      })
+    ]);
+
+    const user = await prisma.user.findUnique({ where: { email: resetToken.email } });
+    log('PASSWORD_RESET_SUCCESSFUL', `Password reset successfully for ${resetToken.email}`, user?.id || 'SYSTEM');
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Password reset successfully.'
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 module.exports = router;

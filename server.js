@@ -1,4 +1,40 @@
 require('dotenv').config();
+
+// Self-healing canvas alias for Windows node-canvas gyp build bypass
+const fs = require('fs');
+const path = require('path');
+function ensureCanvasAlias() {
+  const targetDir = path.join(__dirname, 'node_modules/canvas');
+  const indexFile = path.join(targetDir, 'index.js');
+  const pkgFile = path.join(targetDir, 'package.json');
+  if (!fs.existsSync(targetDir) || !fs.existsSync(indexFile)) {
+    try {
+      fs.mkdirSync(targetDir, { recursive: true });
+      fs.writeFileSync(pkgFile, JSON.stringify({ name: 'canvas', version: '2.11.2', main: 'index.js' }, null, 2));
+      fs.writeFileSync(indexFile, `
+const napiCanvas = require('@napi-rs/canvas');
+const { createCanvas, loadImage, Image, Canvas, Path2D, ImageData, DOMMatrix, DOMRect, DOMPoint } = napiCanvas;
+const exportsObj = { createCanvas, loadImage, Image, Canvas, Path2D, ImageData, DOMMatrix, DOMRect, DOMPoint };
+module.exports = exportsObj;
+module.exports.default = exportsObj;
+module.exports.createCanvas = createCanvas;
+module.exports.loadImage = loadImage;
+module.exports.Image = Image;
+module.exports.Canvas = Canvas;
+module.exports.Path2D = Path2D;
+module.exports.ImageData = ImageData;
+module.exports.DOMMatrix = DOMMatrix;
+module.exports.DOMRect = DOMRect;
+module.exports.DOMPoint = DOMPoint;
+      `);
+      console.log('[Alias] canvas -> @napi-rs/canvas alias successfully verified/restored.');
+    } catch (err) {
+      console.error('[Alias] Failed to restore canvas alias:', err.message);
+    }
+  }
+}
+ensureCanvasAlias();
+
 const app = require('./src/app');
 
 const PORT = process.env.PORT || 5000;

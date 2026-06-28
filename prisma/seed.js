@@ -172,6 +172,24 @@ async function main() {
     }
   });
 
+  // Create Advisor user and profile
+  const advisorUser = await prisma.user.create({
+    data: {
+      id: 3,
+      name: 'Dr. Sarah Advisor',
+      email: 'advisor@example.com',
+      password: hashedPassword,
+      role: 'ADVISOR'
+    }
+  });
+
+  const advisor = await prisma.advisor.create({
+    data: {
+      userId: advisorUser.id,
+      department: 'Information Technology'
+    }
+  });
+
   const student = await prisma.student.create({
     data: {
       id: 1,
@@ -182,8 +200,18 @@ async function main() {
       programId: program.id
     }
   });
+
+  // Assign the student to the advisor
+  await prisma.advisorStudent.create({
+    data: {
+      advisorId: advisor.id,
+      studentId: student.id
+    }
+  });
+
   console.log('Created Mock Student:', student.studentNumber, 'with ID:', student.id);
   console.log('Created Mock Admin:', adminUser.email, 'with ID:', adminUser.id);
+  console.log('Created Mock Advisor:', advisorUser.email, 'with ID:', advisorUser.id);
 
   // 7. Seed Student Subject History (Completed Year 1: Sem 1-3, Enrolled Year 2 Sem 1: Sem 4)
   const grades = ['A', 'A-', 'B+', 'B', 'A'];
