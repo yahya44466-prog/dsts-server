@@ -85,7 +85,7 @@ async function generateOfficialTranscriptPdf(studentId, res) {
   doc.font('Helvetica')
      .fontSize(9.5)
      .fillColor('#C7D2FE')
-     .text(`${student.faculty || 'Faculty of Computing & IT'} | Office of the Registrar`, margin + 175, 46);
+     .text(`${student.faculty || 'Faculty of Business & Technology'} | Office of the Registrar`, margin + 175, 46);
   doc.font('Helvetica-Bold')
      .fontSize(11)
      .fillColor('#FFFFFF')

@@ -158,7 +158,7 @@ async function getStudentDashboard(req, res, next) {
           registrationOverride: student.registrationOverride,
           phone: student.phone || '',
           intake: student.intake || '',
-          faculty: student.faculty || 'Faculty of Computing & IT'
+          faculty: student.faculty || 'Faculty of Business & Technology'
         },
         program: {
           id: student.program.id,
