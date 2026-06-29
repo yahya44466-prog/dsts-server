@@ -59,7 +59,7 @@ async function generateOfficialTranscriptPdf(studentId, res) {
 
   // ── PDFKit Document ──────────────────────────────────────────────────────
   const doc = new PDFDocument({
-    margins: { top: 40, bottom: 25, left: 40, right: 40 },
+    margins: { top: 40, bottom: 15, left: 40, right: 40 },
     size: 'A4',
     bufferPages: true
   });
