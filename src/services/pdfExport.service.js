@@ -12,181 +12,8 @@ function getAcademicStanding(cgpa) {
 }
 
 /**
- * Helper to draw page header & footer on all pages in a second pass.
- */
-const drawHeaderAndFooter = (doc, student, generatedDate) => {
-  const range = doc.bufferedPageRange();
-  const pageW = doc.page.width;
-  const pageH = doc.page.height;
-  const margin = 40;
-  const contentW = pageW - margin * 2;
-
-  for (let i = 0; i < range.count; i++) {
-    doc.switchToPage(i);
-
-    // ── HEADER ──
-    // Logo (left)
-    const logoPath = path.join(__dirname, '../../../dsts-client/public/uni-logo.png');
-    const logoPathAlt = path.join(__dirname, '../../../dsts-client/public/uni-logo-white.png');
-    try {
-      if (fs.existsSync(logoPath)) {
-        doc.image(logoPath, margin, 20, { height: 40 });
-      } else if (fs.existsSync(logoPathAlt)) {
-        doc.image(logoPathAlt, margin, 20, { height: 40 });
-      }
-    } catch (_) {}
-
-    // University name & title
-    doc.fillColor('#1E3A8A') // Dark Blue primary
-       .font('Helvetica-Bold')
-       .fontSize(13)
-       .text('UNIVERSITY OF CYBERJAYA', margin + 145, 22);
-
-    doc.font('Helvetica')
-       .fontSize(8.5)
-       .fillColor('#4B5563') // Dark Gray secondary
-       .text(`${student.faculty || 'Faculty of Business & Technology'} | Office of the Registrar`, margin + 145, 37);
-
-    doc.font('Helvetica-Bold')
-       .fontSize(10.5)
-       .fillColor('#1E3A8A')
-       .text('OFFICIAL ACADEMIC TRANSCRIPT', margin + 145, 50);
-
-    doc.font('Helvetica')
-       .fontSize(7.5)
-       .fillColor('#6B7280')
-       .text('Statement of Academic Record', margin + 145, 63);
-
-    // Clean divider
-    doc.moveTo(margin, 76)
-       .lineTo(pageW - margin, 76)
-       .lineWidth(1)
-       .strokeColor('#E5E7EB')
-       .stroke();
-
-    // ── FOOTER ──
-    doc.moveTo(margin, pageH - 50)
-       .lineTo(pageW - margin, pageH - 50)
-       .lineWidth(0.5)
-       .strokeColor('#E5E7EB')
-       .stroke();
-
-    doc.font('Helvetica').fontSize(7.5).fillColor('#9CA3AF');
-    
-    // Left footer
-    doc.text('University of Cyberjaya | Dynamic Subject Tracking System (DSTS)', margin, pageH - 42);
-    
-    // Center footer
-    doc.text(`Page ${i + 1} of ${range.count}`, margin, pageH - 42, { align: 'center', width: contentW });
-    
-    // Right footer
-    doc.text(`Generated on: ${generatedDate} | Confidential Academic Record`, margin, pageH - 42, { align: 'right', width: contentW });
-  }
-};
-
-/**
- * Reusable table builder supporting page breaks, header repetition, and text wrapping.
- */
-const drawSectionTable = (doc, title, headers, colWidths, rows, isCompletedSection = false, summaryData = null) => {
-  const pageH = doc.page.height;
-  const margin = 40;
-  const contentW = doc.page.width - margin * 2;
-
-  // Add Section Title
-  if (doc.y > pageH - 80) {
-    doc.addPage();
-    doc.y = 90;
-  }
-
-  doc.y += 15;
-  doc.font('Helvetica-Bold').fontSize(10).fillColor('#1E3A8A').text(title.toUpperCase(), margin, doc.y);
-  doc.y += 14;
-
-  const drawHeader = () => {
-    doc.rect(margin, doc.y, contentW, 20).fillColor('#F3F4F6').fill();
-    doc.rect(margin, doc.y, contentW, 20).lineWidth(0.5).strokeColor('#D1D5DB').stroke();
-
-    let currentX = margin;
-    headers.forEach((h, idx) => {
-      const align = h.align || 'left';
-      doc.font('Helvetica-Bold').fontSize(8).fillColor('#374151');
-      doc.text(
-        h.name,
-        currentX + 8,
-        doc.y + 6,
-        { width: colWidths[idx] - 16, align: align }
-      );
-      currentX += colWidths[idx];
-    });
-    doc.y += 20;
-  };
-
-  drawHeader();
-
-  // Rows
-  rows.forEach((row, rowIdx) => {
-    // Measure string height for subject name (column 1)
-    const nameWidth = colWidths[1] - 16;
-    const nameText = row.name || '';
-    const textHeight = doc.heightOfString(nameText, { width: nameWidth, size: 8 });
-    const rowH = Math.max(20, textHeight + 10);
-
-    if (doc.y > pageH - 70 - rowH) {
-      doc.addPage();
-      doc.y = 90;
-      drawHeader();
-    }
-
-    // Alternating background
-    if (rowIdx % 2 === 1) {
-      doc.rect(margin, doc.y, contentW, rowH).fillColor('#F9FAFB').fill();
-    }
-    doc.rect(margin, doc.y, contentW, rowH).lineWidth(0.5).strokeColor('#E5E7EB').stroke();
-
-    let currentX = margin;
-    headers.forEach((h, idx) => {
-      const align = h.align || 'left';
-      const isBold = h.isBold || false;
-      const key = h.key;
-      let text = row[key] !== undefined && row[key] !== null ? String(row[key]) : '-';
-
-      doc.font(isBold ? 'Helvetica-Bold' : 'Helvetica').fontSize(8).fillColor('#1F2937');
-      doc.text(
-        text,
-        currentX + 8,
-        doc.y + (rowH - 8) / 2, // vertical alignment
-        { width: colWidths[idx] - 16, align: align }
-      );
-      currentX += colWidths[idx];
-    });
-
-    doc.y += rowH;
-  });
-
-  // GPA Summary for Completed Section
-  if (isCompletedSection && summaryData) {
-    const summaryH = 22;
-    if (doc.y > pageH - 70 - summaryH) {
-      doc.addPage();
-      doc.y = 90;
-    }
-    doc.y += 5;
-    doc.rect(margin, doc.y, contentW, summaryH).lineWidth(0.5).strokeColor('#1E3A8A').stroke();
-    doc.rect(margin, doc.y, contentW, summaryH).fillColor('#EFF6FF').fill();
-
-    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#1E3A8A');
-    doc.text(
-      `Credits Completed: ${summaryData.earnedCredits}   |   Current CGPA: ${summaryData.cgpa.toFixed(2)} / 4.00   |   Standing: ${getAcademicStanding(summaryData.cgpa)}`,
-      margin + 12,
-      doc.y + 7
-    );
-    doc.y += summaryH + 10;
-  }
-};
-
-/**
- * Generates an official academic transcript PDF using PDFKit.
- * Writes output to response stream.
+ * Generates a clean, professional, university-style academic transcript PDF.
+ * Writes output directly to response stream.
  * @param {number} studentId - Student identifier
  * @param {Object} res - Express response stream
  */
@@ -212,24 +39,25 @@ async function generateOfficialTranscriptPdf(studentId, res) {
 
   const studentSubjects = await prisma.studentSubject.findMany({
     where: { studentId },
-    include: { subject: true }
+    include: { subject: true, semester: true }
   });
 
-  // Fetch program subjects for recommended semesters
-  const programSubjects = await prisma.programSubject.findMany({
-    where: { programId: student.programId }
-  });
-  const recommendedSemMap = {};
-  programSubjects.forEach(ps => {
-    recommendedSemMap[ps.subjectId] = ps.recommendedSemester;
-  });
-
+  // Extract advisor name
   const advisorName = student.advisors?.[0]?.advisor?.user?.name || 'NOT ASSIGNED';
+
+  // Calculate CGPA dynamically
   const completed = studentSubjects.filter(s => s.status === 'COMPLETED');
+  const current = studentSubjects.filter(s => s.status === 'CURRENT');
+  const planned = studentSubjects.filter(s => s.status === 'PLANNED');
+
   const { earnedCredits, cgpa } = calculateGPA(completed);
+  const totalCredits = student.program?.totalCredits || 120;
+  const remainingCredits = Math.max(0, totalCredits - earnedCredits);
+  const progress = Math.min(100, Math.round((earnedCredits / totalCredits) * 100));
+
   const generatedDate = new Date().toLocaleDateString('en-MY', { day: '2-digit', month: 'long', year: 'numeric' });
 
-  // ── PDFKit Document Initialization ──
+  // ── PDFKit Document ──────────────────────────────────────────────────────
   const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true });
   const buffers = [];
   doc.on('data', chunk => buffers.push(chunk));
@@ -241,150 +69,255 @@ async function generateOfficialTranscriptPdf(studentId, res) {
   });
 
   const pageW = doc.page.width;
+  const pageH = doc.page.height;
   const margin = 40;
   const contentW = pageW - margin * 2;
 
-  // Start Content below Header on First Page
-  doc.y = 90;
+  // Drawing function to repeat headers & footer on all pages
+  const drawPageDecorations = (pageNum, totalPages) => {
+    doc.fillColor('#1E3A8A');
+    // Divider line below header
+    doc.lineWidth(1).strokeColor('#CBD5E1').moveTo(margin, 95).lineTo(pageW - margin, 95).stroke();
 
-  // ── 1. STUDENT INFORMATION (Two-Column Table) ──
-  const infoBoxH = 75;
-  doc.rect(margin, doc.y, contentW, infoBoxH).lineWidth(0.5).strokeColor('#D1D5DB').stroke();
-  doc.rect(margin, doc.y, contentW, infoBoxH).fillColor('#F9FAFB').fill();
+    // Header layout
+    if (pageNum === 1) {
+      // University Logo (left)
+      const logoPath = path.join(__dirname, '../../../dsts-client/public/uni-logo.png');
+      const logoPathAlt = path.join(__dirname, '../../../dsts-client/public/uni-logo-white.png');
+      try {
+        if (fs.existsSync(logoPath)) {
+          doc.image(logoPath, margin, 25, { height: 50 });
+        } else if (fs.existsSync(logoPathAlt)) {
+          doc.image(logoPathAlt, margin, 25, { height: 50 });
+        } else {
+          // Fallback box if no logo found
+          doc.rect(margin, 25, 120, 50).fillColor('#F1F5F9').fill();
+          doc.fillColor('#475569').font('Helvetica-Bold').fontSize(10).text('UNIVERSITY LOGO', margin + 10, 45);
+        }
+      } catch (_) {}
 
-  const boxY = doc.y + 8;
-  const col1x = margin + 12;
-  const col2x = margin + contentW / 2 + 10;
+      // Header Typography
+      doc.fillColor('#1E3A8A')
+         .font('Helvetica-Bold')
+         .fontSize(15)
+         .text('UNIVERSITY OF CYBERJAYA', margin + 140, 28);
+      doc.font('Helvetica')
+         .fontSize(9)
+         .fillColor('#475569')
+         .text('Faculty of Computing & IT | Office of the Registrar', margin + 140, 46);
+      doc.font('Helvetica-Bold')
+         .fontSize(11)
+         .fillColor('#0F172A')
+         .text('OFFICIAL ACADEMIC TRANSCRIPT', margin + 140, 64);
+      doc.font('Helvetica')
+         .fontSize(8)
+         .fillColor('#64748B')
+         .text('Statement of Academic Record', margin + 140, 78);
+    } else {
+      // Page 2+ Compact Header
+      doc.fillColor('#1E3A8A')
+         .font('Helvetica-Bold')
+         .fontSize(10)
+         .text('UNIVERSITY OF CYBERJAYA', margin, 35);
+      doc.font('Helvetica-Bold')
+         .fontSize(9)
+         .fillColor('#0F172A')
+         .text('OFFICIAL ACADEMIC TRANSCRIPT', margin, 50);
+      doc.font('Helvetica')
+         .fontSize(8)
+         .fillColor('#64748B')
+         .text('Faculty of Computing & IT | Statement of Academic Record', margin, 65);
+    }
 
-  const renderInfoLine = (x, y, label, value) => {
-    doc.font('Helvetica-Bold').fontSize(7).fillColor('#6B7280').text(label, x, y);
-    doc.font('Helvetica').fontSize(9).fillColor('#1F2937').text(value || '—', x, y + 10, { width: contentW / 2 - 20, height: 11, ellipsis: true });
+    // Footer text
+    const footerY = pageH - 30;
+    doc.lineWidth(0.5).strokeColor('#CBD5E1').moveTo(margin, footerY - 5).lineTo(pageW - margin, footerY - 5).stroke();
+    doc.font('Helvetica').fontSize(7.5).fillColor('#64748B');
+    doc.text('University of Cyberjaya', margin, footerY, { align: 'left' });
+    doc.text('Confidential Academic Record', margin, footerY, { align: 'center', width: contentW });
+    doc.text(`Generated on: 29 June 2026 | Page ${pageNum} of ${totalPages}`, margin, footerY, { align: 'right', width: contentW });
   };
 
-  renderInfoLine(col1x, boxY,      'STUDENT NAME',   student.user.name.toUpperCase());
-  renderInfoLine(col1x, boxY + 23, 'PROGRAMME',       student.program?.name?.toUpperCase() || '—');
-  renderInfoLine(col1x, boxY + 46, 'ADVISOR',         advisorName.toUpperCase());
+  doc.y = 110;
 
-  renderInfoLine(col2x, boxY,      'STUDENT MATRIC ID', student.studentNumber);
-  renderInfoLine(col2x, boxY + 23, 'INTAKE / COHORT', student.intake || '—');
-  renderInfoLine(col2x, boxY + 46, 'ACADEMIC STANDING', getAcademicStanding(cgpa));
+  // --- Student Information (Two-Column Table Style) ---
+  doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#1E3A8A').text('STUDENT INFORMATION', margin, doc.y);
+  doc.y += 6;
+  const infoTableY = doc.y;
+  doc.rect(margin, infoTableY, contentW, 72).fillColor('#F8FAFC').fill();
+  doc.rect(margin, infoTableY, contentW, 72).lineWidth(0.5).strokeColor('#E2E8F0').stroke();
 
-  doc.y += infoBoxH + 15;
+  const drawInfoRow = (y, leftLabel, leftVal, rightLabel, rightVal) => {
+    doc.font('Helvetica-Bold').fontSize(8).fillColor('#475569').text(leftLabel, margin + 10, y);
+    doc.font('Helvetica').fontSize(8.5).fillColor('#0F172A').text(leftVal, margin + 90, y);
+    
+    doc.font('Helvetica-Bold').fontSize(8).fillColor('#475569').text(rightLabel, margin + 270, y);
+    doc.font('Helvetica').fontSize(8.5).fillColor('#0F172A').text(rightVal, margin + 370, y);
+  };
 
-  // ── 2. ACADEMIC SUMMARY ──
-  doc.font('Helvetica-Bold').fontSize(9).fillColor('#1E3A8A').text('CUMULATIVE ACADEMIC SUMMARY', margin, doc.y);
-  doc.y += 12;
+  drawInfoRow(infoTableY + 8,  'Student Name:', student.user.name.toUpperCase(), 'Student ID:', student.studentNumber);
+  drawInfoRow(infoTableY + 24, 'Programme:', student.program?.name || '—', 'Intake:', student.intake || '—');
+  drawInfoRow(infoTableY + 40, 'Advisor:', advisorName.toUpperCase(), 'Academic Standing:', getAcademicStanding(cgpa));
+  drawInfoRow(infoTableY + 56, 'Credits Earned:', `${earnedCredits} Credits`, 'Current CGPA:', `${cgpa.toFixed(2)} / 4.00`);
 
-  const summaryCols = [
-    { label: 'REQUIRED CREDITS', value: `${student.program?.totalCredits || 120}` },
-    { label: 'CREDITS EARNED', value: `${earnedCredits}` },
-    { label: 'REMAINING CREDITS', value: `${Math.max(0, (student.program?.totalCredits || 120) - earnedCredits)}` },
-    { label: 'CUMULATIVE CGPA', value: `${cgpa.toFixed(2)} / 4.00` },
-    { label: 'PROGRESS', value: `${Math.round((earnedCredits / (student.program?.totalCredits || 120)) * 100)}%` },
-    { label: 'CURRENT SEMESTER', value: `Semester ${student.currentSemester || 1}` }
-  ];
+  doc.y = infoTableY + 72 + 15;
+
+  // --- Academic Summary (Compact summary table) ---
+  doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#1E3A8A').text('ACADEMIC SUMMARY', margin, doc.y);
+  doc.y += 6;
+  const summaryY = doc.y;
+  doc.rect(margin, summaryY, contentW, 36).fillColor('#F1F5F9').fill();
+  doc.rect(margin, summaryY, contentW, 36).lineWidth(0.5).strokeColor('#CBD5E1').stroke();
 
   const colW = contentW / 6;
+  const drawSummaryCell = (idx, label, value) => {
+    const x = margin + idx * colW;
+    doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#64748B').text(label, x + 5, summaryY + 8, { width: colW - 10, align: 'center' });
+    doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#1E3A8A').text(value, x + 5, summaryY + 18, { width: colW - 10, align: 'center' });
+  };
 
-  // Header row
-  doc.rect(margin, doc.y, contentW, 16).fillColor('#F3F4F6').fill();
-  doc.rect(margin, doc.y, contentW, 16).lineWidth(0.5).strokeColor('#D1D5DB').stroke();
-  summaryCols.forEach((col, idx) => {
-    doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#4B5563')
-       .text(col.label, margin + idx * colW, doc.y + 5, { width: colW, align: 'center' });
-  });
-  doc.y += 16;
+  drawSummaryCell(0, 'TOTAL CREDITS REQ', `${totalCredits}`);
+  drawSummaryCell(1, 'CREDITS COMPLETED', `${earnedCredits}`);
+  drawSummaryCell(2, 'REMAINING CREDITS', `${remainingCredits}`);
+  drawSummaryCell(3, 'CURRENT CGPA', `${cgpa.toFixed(2)}`);
+  drawSummaryCell(4, 'GRADUATION PROGRESS', `${progress}%`);
+  drawSummaryCell(5, 'CURRENT SEMESTER', `Sem ${student.currentSemester || 1}`);
 
-  // Value row
-  doc.rect(margin, doc.y, contentW, 20).fillColor('#FFFFFF').fill();
-  doc.rect(margin, doc.y, contentW, 20).lineWidth(0.5).strokeColor('#D1D5DB').stroke();
-  summaryCols.forEach((col, idx) => {
-    doc.font('Helvetica-Bold').fontSize(9).fillColor('#1F2937')
-       .text(col.value, margin + idx * colW, doc.y + 6, { width: colW, align: 'center' });
-  });
-  doc.y += 20;
+  doc.y = summaryY + 36 + 20;
 
-  // ── 3. SUBJECT TABLES ──
+  // Helper to draw clean table with dynamic pagination
+  const drawSubjectTable = (title, headers, widths, data, type) => {
+    doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#1E3A8A').text(title, margin, doc.y);
+    doc.y += 6;
 
-  // completed
-  const completedRows = studentSubjects
-    .filter(s => s.status === 'COMPLETED')
-    .map(s => ({
-      code: s.subject.code,
-      name: s.subject.name,
-      creditHours: s.subject.creditHours,
-      grade: s.grade || '-',
-      gradePoint: s.grade && GRADE_POINTS[s.grade] !== undefined ? GRADE_POINTS[s.grade].toFixed(2) : '0.00',
-      status: s.status
-    }));
+    // Header row
+    const headerY = doc.y;
+    doc.rect(margin, headerY, contentW, 18).fillColor('#E2E8F0').fill();
+    doc.rect(margin, headerY, contentW, 18).lineWidth(0.5).strokeColor('#CBD5E1').stroke();
+    
+    let currentX = margin;
+    headers.forEach((h, i) => {
+      doc.font('Helvetica-Bold').fontSize(8).fillColor('#334155').text(h, currentX + 6, headerY + 5, { width: widths[i] - 12 });
+      currentX += widths[i];
+    });
+    doc.y += 18;
 
-  await drawSectionTable(
-    doc,
-    '1. Completed Subjects',
-    [
-      { name: 'CODE', key: 'code', isBold: true },
-      { name: 'SUBJECT NAME', key: 'name' },
-      { name: 'CREDITS', key: 'creditHours', align: 'center' },
-      { name: 'GRADE', key: 'grade', align: 'center' },
-      { name: 'GRADE POINT', key: 'gradePoint', align: 'center' },
-      { name: 'STATUS', key: 'status', align: 'right' }
-    ],
-    [75, 230, 50, 50, 50, 60],
-    completedRows,
-    true,
-    { earnedCredits, cgpa }
+    // Data rows
+    data.forEach((row, rowIdx) => {
+      // Check page overflow
+      if (doc.y > pageH - 70) {
+        doc.addPage();
+        doc.y = 110; // Top content Y after compact header
+        
+        // Repeat table header on new page
+        const newHeaderY = doc.y;
+        doc.rect(margin, newHeaderY, contentW, 18).fillColor('#E2E8F0').fill();
+        doc.rect(margin, newHeaderY, contentW, 18).lineWidth(0.5).strokeColor('#CBD5E1').stroke();
+        
+        let repeatX = margin;
+        headers.forEach((h, i) => {
+          doc.font('Helvetica-Bold').fontSize(8).fillColor('#334155').text(h, repeatX + 6, newHeaderY + 5, { width: widths[i] - 12 });
+          repeatX += widths[i];
+        });
+        doc.y += 18;
+      }
+
+      const rowY = doc.y;
+      // Alternate row backgrounds
+      if (rowIdx % 2 === 1) {
+        doc.rect(margin, rowY, contentW, 18).fillColor('#F8FAFC').fill();
+      }
+      doc.rect(margin, rowY, contentW, 18).lineWidth(0.3).strokeColor('#E2E8F0').stroke();
+
+      let cellX = margin;
+      const cells = [];
+      if (type === 'COMPLETED') {
+        cells.push(row.subject.code);
+        cells.push(row.subject.name);
+        cells.push(row.subject.creditHours.toString());
+        cells.push(row.grade || '-');
+        const gp = row.grade ? GRADE_POINTS[row.grade] : null;
+        cells.push(gp !== null && gp !== undefined ? gp.toFixed(2) : '-');
+        cells.push(row.status);
+      } else if (type === 'CURRENT') {
+        cells.push(row.subject.code);
+        cells.push(row.subject.name);
+        cells.push(row.subject.creditHours.toString());
+        cells.push(row.status);
+      } else if (type === 'PLANNED') {
+        cells.push(row.subject.code);
+        cells.push(row.subject.name);
+        cells.push(row.subject.creditHours.toString());
+        cells.push(`Semester ${row.recommendedSemester || row.semester?.name || 'Planned'}`);
+      }
+
+      cells.forEach((val, i) => {
+        doc.font('Helvetica').fontSize(8).fillColor('#0F172A').text(val, cellX + 6, rowY + 5, { width: widths[i] - 12, height: 10, ellipsis: true });
+        cellX += widths[i];
+      });
+
+      doc.y += 18;
+    });
+  };
+
+  // 1. Completed Subjects Section
+  drawSubjectTable(
+    'COMPLETED SUBJECTS',
+    ['CODE', 'SUBJECT NAME', 'CREDITS', 'GRADE', 'GRADE POINT', 'STATUS'],
+    [70, 185, 50, 60, 80, 70],
+    completed,
+    'COMPLETED'
   );
 
-  // current
-  const currentRows = studentSubjects
-    .filter(s => s.status === 'CURRENT')
-    .map(s => ({
-      code: s.subject.code,
-      name: s.subject.name,
-      creditHours: s.subject.creditHours,
-      status: s.status
-    }));
+  // Draw GPA Summary box immediately below completed subjects table
+  if (doc.y > pageH - 95) {
+    doc.addPage();
+    doc.y = 110;
+  }
+  doc.y += 5;
+  doc.rect(margin + contentW - 200, doc.y, 200, 48).fillColor('#EEF2FF').fill();
+  doc.rect(margin + contentW - 200, doc.y, 200, 48).lineWidth(0.5).strokeColor('#C7D2FE').stroke();
+  doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#4338CA').text('SEMESTER GPA & SUMMARY', margin + contentW - 190, doc.y + 6);
+  doc.font('Helvetica').fontSize(8).fillColor('#1E1B4B').text(`Semester GPA: ${cgpa.toFixed(2)}\nCurrent CGPA: ${cgpa.toFixed(2)}\nTotal Completed Credits: ${earnedCredits} cr`, margin + contentW - 190, doc.y + 16);
+  doc.y += 48 + 20;
 
-  await drawSectionTable(
-    doc,
-    '2. Current Subjects (In Progress)',
-    [
-      { name: 'CODE', key: 'code', isBold: true },
-      { name: 'SUBJECT NAME', key: 'name' },
-      { name: 'CREDITS', key: 'creditHours', align: 'center' },
-      { name: 'STATUS', key: 'status', align: 'right' }
-    ],
-    [85, 280, 70, 80],
-    currentRows,
-    false
-  );
+  // 2. Current Subjects Section
+  if (current.length > 0) {
+    if (doc.y > pageH - 95) {
+      doc.addPage();
+      doc.y = 110;
+    }
+    drawSubjectTable(
+      'CURRENT SUBJECTS (IN PROGRESS)',
+      ['CODE', 'SUBJECT NAME', 'CREDITS', 'STATUS'],
+      [70, 265, 80, 100],
+      current,
+      'CURRENT'
+    );
+    doc.y += 20;
+  }
 
-  // planned
-  const plannedRows = studentSubjects
-    .filter(s => s.status === 'PLANNED')
-    .map(s => ({
-      code: s.subject.code,
-      name: s.subject.name,
-      creditHours: s.subject.creditHours,
-      recommendedSemester: recommendedSemMap[s.subjectId] ? `Semester ${recommendedSemMap[s.subjectId]}` : 'Unassigned'
-    }));
+  // 3. Planned Subjects Section
+  if (planned.length > 0) {
+    if (doc.y > pageH - 95) {
+      doc.addPage();
+      doc.y = 110;
+    }
+    drawSubjectTable(
+      'PLANNED ROADMAP SUBJECTS',
+      ['CODE', 'SUBJECT NAME', 'CREDITS', 'RECOMMENDED SEMESTER'],
+      [70, 265, 80, 100],
+      planned,
+      'PLANNED'
+    );
+  }
 
-  await drawSectionTable(
-    doc,
-    '3. Planned Subjects',
-    [
-      { name: 'CODE', key: 'code', isBold: true },
-      { name: 'SUBJECT NAME', key: 'name' },
-      { name: 'CREDITS', key: 'creditHours', align: 'center' },
-      { name: 'RECOMMENDED TIMELINE', key: 'recommendedSemester', align: 'right' }
-    ],
-    [85, 250, 80, 100],
-    plannedRows,
-    false
-  );
-
-  // Draw Header and Footer in second pass
-  drawHeaderAndFooter(doc, student, generatedDate);
+  // Write headers & page numbers on all buffered pages
+  const totalPages = doc.bufferedPageRange().count;
+  for (let i = 0; i < totalPages; i++) {
+    doc.switchToPage(i);
+    drawPageDecorations(i + 1, totalPages);
+  }
 
   doc.end();
 }
