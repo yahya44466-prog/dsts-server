@@ -459,6 +459,27 @@ async function processTranscriptInBackground(studentId, uploadId, pdfBuffer, fil
       }
     });
 
+    // Notify student that their transcript is pending approval
+    try {
+      const studentRecord = await prisma.student.findUnique({
+        where: { id: studentId },
+        select: { userId: true }
+      });
+      if (studentRecord) {
+        await prisma.notification.create({
+          data: {
+            userId: studentRecord.userId,
+            title: 'Transcript Pending Approval',
+            message: 'Your uploaded transcript has been successfully parsed and is currently pending approval by your advisor or administrator.',
+            type: 'TRANSCRIPT_UPLOADED',
+            isRead: false
+          }
+        });
+      }
+    } catch (notifErr) {
+      console.error('Failed to create upload notification:', notifErr.message);
+    }
+
     progressService.setProgress(studentId, 'COMPLETED', 100, 'SUCCESS');
     log('TRANSCRIPT_UPLOADED', `Transcript ID ${uploadId} processed successfully for student ${studentId}`, studentId);
   } catch (err) {
@@ -620,6 +641,28 @@ async function approveTranscript(req, res, next) {
     });
 
     await roadmapService.generateStudyPlan(studentId);
+
+    // Notify student that their transcript has been approved
+    try {
+      const studentRecord = await prisma.student.findUnique({
+        where: { id: studentId },
+        select: { userId: true }
+      });
+      if (studentRecord) {
+        await prisma.notification.create({
+          data: {
+            userId: studentRecord.userId,
+            title: 'Transcript Approved',
+            message: 'Your transcript upload has been approved, and your academic progress records have been updated successfully.',
+            type: 'TRANSCRIPT_APPROVED',
+            isRead: false
+          }
+        });
+      }
+    } catch (notifErr) {
+      console.error('Failed to create approval notification:', notifErr.message);
+    }
+
     log('TRANSCRIPT_APPROVED', `Transcript ID ${uploadId} approved for student ${studentId}`, req.user.id);
 
     return res.status(200).json({
@@ -645,6 +688,27 @@ async function rejectTranscript(req, res, next) {
       where: { id: uploadId },
       data: { status: 'REJECTED' }
     });
+
+    // Notify student that their transcript has been rejected
+    try {
+      const studentRecord = await prisma.student.findUnique({
+        where: { id: uploadRecord.studentId },
+        select: { userId: true }
+      });
+      if (studentRecord) {
+        await prisma.notification.create({
+          data: {
+            userId: studentRecord.userId,
+            title: 'Transcript Rejected',
+            message: 'Your transcript upload was rejected. Please review the file and contact your advisor if you have questions.',
+            type: 'TRANSCRIPT_REJECTED',
+            isRead: false
+          }
+        });
+      }
+    } catch (notifErr) {
+      console.error('Failed to create rejection notification:', notifErr.message);
+    }
 
     log('TRANSCRIPT_REJECTED', `Transcript ID ${uploadId} rejected`, req.user.id);
 
