@@ -27,8 +27,8 @@ router.get('/', async (req, res, next) => {
 
 // @route   POST /api/semesters
 // @desc    Create a new semester
-// @access  Private (Admin)
-router.post('/', authMiddleware, requireRole(['ADMIN']), async (req, res, next) => {
+// @access  Private (Admin, Advisor)
+router.post('/', authMiddleware, requireRole(['ADMIN', 'ADVISOR']), async (req, res, next) => {
   try {
     const { name, year, status, startDate, endDate } = req.body;
 
@@ -62,8 +62,8 @@ router.post('/', authMiddleware, requireRole(['ADMIN']), async (req, res, next) 
 
 // @route   PATCH /api/semesters/:id
 // @desc    Update a semester (including locking and status)
-// @access  Private (Admin)
-router.patch('/:id', authMiddleware, requireRole(['ADMIN']), async (req, res, next) => {
+// @access  Private (Admin, Advisor)
+router.patch('/:id', authMiddleware, requireRole(['ADMIN', 'ADVISOR']), async (req, res, next) => {
   try {
     const semesterId = parseInt(req.params.id);
     const { name, year, status, startDate, endDate, isLocked } = req.body;

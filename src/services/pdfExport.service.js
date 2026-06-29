@@ -58,7 +58,11 @@ async function generateOfficialTranscriptPdf(studentId, res) {
   const generatedDate = new Date().toLocaleDateString('en-MY', { day: '2-digit', month: 'long', year: 'numeric' });
 
   // ── PDFKit Document ──────────────────────────────────────────────────────
-  const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true });
+  const doc = new PDFDocument({
+    margins: { top: 40, bottom: 25, left: 40, right: 40 },
+    size: 'A4',
+    bufferPages: true
+  });
   const buffers = [];
   doc.on('data', chunk => buffers.push(chunk));
   doc.on('end', () => {
@@ -86,9 +90,9 @@ async function generateOfficialTranscriptPdf(studentId, res) {
       const logoPathAlt = path.join(__dirname, '../../../dsts-client/public/uni-logo-white.png');
       try {
         if (fs.existsSync(logoPath)) {
-          doc.image(logoPath, margin, 25, { height: 50 });
+          doc.image(logoPath, margin, 25, { fit: [120, 50] });
         } else if (fs.existsSync(logoPathAlt)) {
-          doc.image(logoPathAlt, margin, 25, { height: 50 });
+          doc.image(logoPathAlt, margin, 25, { fit: [120, 50] });
         } else {
           // Fallback box if no logo found
           doc.rect(margin, 25, 120, 50).fillColor('#F1F5F9').fill();
