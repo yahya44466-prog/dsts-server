@@ -17,3 +17,6 @@ yarn-error.log*
 # output files
 dist/
 build/
+
+uploads/
+logs/
